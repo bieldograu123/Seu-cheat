@@ -1,0 +1,41 @@
+{
+  "labels": [
+    ".",
+    "P",
+    "N",
+    "B",
+    "R",
+    "Q",
+    "K",
+    "p",
+    "n",
+    "b",
+    "r",
+    "q",
+    "k"
+  ],
+  "input": {
+    "shape": [
+      64,
+      64,
+      64,
+      3
+    ],
+    "layout": "NHWC",
+    "float_range": [
+      0,
+      1
+    ],
+    "color": "RGB"
+  },
+  "output": {
+    "shape": [
+      64,
+      13
+    ],
+    "meaning": "softmax probabilities (quantized in int8 output)"
+  },
+  "tile_order": "visual top-left to bottom-right, row-major; reverse the 64 labels when black_bottom",
+  "preprocess": "crop each square, PIL BILINEAR, 64x64 RGB",
+  "parameters": 142853
+}
