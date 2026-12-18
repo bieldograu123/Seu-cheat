@@ -10,6 +10,8 @@ import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.os.Handler
+import android.os.Looper
 import android.view.*
 import android.widget.*
 import kotlin.math.*
@@ -179,7 +181,7 @@ class CheatService : AccessibilityService() {
         }
         targets = out
         if (aimEnabled) aimAtBestTarget()
-        runOnUiThread { espView.invalidate() }
+        Handler(Looper.getMainLooper()).post { espView.invalidate() }
     }
 
     private fun aimAtBestTarget() {
