@@ -40,7 +40,7 @@ jobs:
           make -j$(nproc) build ARCH=armv8 \
             CC="$TOOLCHAIN/aarch64-linux-android21-clang" \
             CXX="$TOOLCHAIN/aarch64-linux-android21-clang++" \
-            LDFLAGS="-Wl,--no-as-needed"
+            LDFLAGS="-Wl,--no-as-needed -latomic"
           cd ../..
           mkdir -p app/src/main/assets
           cp sf/src/stockfish app/src/main/assets/stockfish
