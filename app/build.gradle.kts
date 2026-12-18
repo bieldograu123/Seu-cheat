@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.biel.cheat"
+    namespace = "com.chess.overlay"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.biel.cheat"
+        applicationId = "com.chess.overlay"
         minSdk = 26
         targetSdk = 34
         versionCode = 1
