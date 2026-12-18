@@ -13,8 +13,23 @@ class MainActivity : AppCompatActivity() {
 
     private val REQ_CAPTURE = 1001
 
+    
+    private fun prepareStockfish() {
+        val dest = java.io.File(filesDir, "stockfish")
+        if (!dest.exists()) {
+            try {
+                assets.open("stockfish").use { input ->
+                    dest.outputStream().use { output -> input.copyTo(output) }
+                }
+                dest.setExecutable(true)
+            } catch (e: Exception) {
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        prepareStockfish()
         setContentView(R.layout.activity_main)
 
         findViewById<Button>(R.id.btnOverlay).setOnClickListener {
