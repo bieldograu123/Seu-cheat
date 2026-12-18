@@ -8,7 +8,7 @@
     <application
         android:name="com.biel.cheat.CheatApp"
         android:label="Cheat"
-        android:theme="@style/Theme.AppCompat">
+        android:theme="@style/Theme.ChessOverlay">
         <activity android:name="com.biel.cheat.CaptureActivity" android:exported="false"/>
         <service
             android:name="com.biel.cheat.CheatService"
