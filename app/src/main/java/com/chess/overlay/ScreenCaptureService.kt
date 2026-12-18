@@ -51,11 +51,12 @@ class ScreenCaptureService : Service() {
                     try {
                         val bmp = toBitmap(img)
                         val res = BoardRecognizer.recognize(bmp, applicationContext)
-                        if (res != null) {
+                        if (res != null && GameState.myTurn && res.fen != GameState.lastFen) {
                             val best = try { StockfishEngine.bestMove(res.fen, applicationContext) } catch (e: Exception) { null }
                             if (best != null) {
                                 val mv = best.take(4)
                                 if (mv.length == 4 && mv[0] in 'a'..'h' && mv[2] in 'a'..'h')
+                                    GameState.lastFen = res.fen
                                     ChessBus.listener?.invoke(mv.substring(0, 2), mv.substring(2, 4), res.boardRect)
                             }
                         }

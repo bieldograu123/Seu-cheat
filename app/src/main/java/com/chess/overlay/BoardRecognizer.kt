@@ -44,8 +44,9 @@ object BoardRecognizer {
             if (empty > 0) sb.append(empty)
             rows.add(sb.toString())
         }
-        val fenBoard = rows.joinToString("/")
-        return Result("$fenBoard $sideToMove - - 0 1", best)
+        val fenBoard = if (GameState.mySide == "b") rows.reversed().joinToString("/") else rows.joinToString("/")
+        val side = if (GameState.myTurn) GameState.mySide else (if (GameState.mySide == "w") "b" else "w")
+        return Result("$fenBoard $side - - 0 1", best)
     }
 
     private fun fenChar(p: String): String = when (p) {

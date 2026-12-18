@@ -68,6 +68,14 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, BoardTestActivity::class.java))
         }
 
+        
+        findViewById<Button>(R.id.btnWhite)?.setOnClickListener { GameState.mySide = "w"; Toast.makeText(this, "Lado: Brancas", Toast.LENGTH_SHORT).show() }
+        findViewById<Button>(R.id.btnBlack)?.setOnClickListener { GameState.mySide = "b"; Toast.makeText(this, "Lado: Pretas", Toast.LENGTH_SHORT).show() }
+        findViewById<Button>(R.id.btnMyTurn)?.setOnClickListener {
+            GameState.myTurn = !GameState.myTurn
+            GameState.lastFen = ""
+            Toast.makeText(this, "Minha vez: ${GameState.myTurn}", Toast.LENGTH_SHORT).show()
+        }
         findViewById<Button>(R.id.btnAnalyzeNow).setOnClickListener {
             ScreenCaptureService.analyzeNow = true
             Toast.makeText(this, "Analisando próximo frame...", Toast.LENGTH_SHORT).show()
