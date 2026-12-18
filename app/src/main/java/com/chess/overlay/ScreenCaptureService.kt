@@ -23,41 +23,65 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 class ScreenCaptureService : Service() {
-    companion object { var analyzeNow = false }
+    companion object {
+        var analyzeNow = false
+        private const val MIN_INTERVAL_MS = 1500L
+    }
+
     private var proj: MediaProjection? = null
     private var vd: VirtualDisplay? = null
     private var ir: ImageReader? = null
     private val busy = AtomicBoolean(false)
     private val exec = Executors.newSingleThreadExecutor()
     private var ht: HandlerThread? = null
+    private var lastAnalyzeMs = 0L
 
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val n = buildNotif()
-        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION) else startForeground(1, n)
+        if (Build.VERSION.SDK_INT >= 29)
+            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        else startForeground(1, n)
+
         val rc = intent?.getIntExtra("resultCode", -1) ?: return START_NOT_STICKY
         val data = intent.getParcelableExtra<Intent>("data") ?: return START_NOT_STICKY
         val mpm = getSystemService(MediaProjectionManager::class.java)
         proj = mpm.getMediaProjection(rc, data)
+
         val dm = resources.displayMetrics
-        ir = ImageReader.newInstance(dm.widthPixels, dm.heightPixels, PixelFormat.RGBA_8888, 2)
+        // meia resolucao para poupar CPU/bateria (o TFLite redimensiona para 64x64 de qualquer forma)
+        val w = (dm.widthPixels / 2).coerceAtLeast(320)
+        val h = (dm.heightPixels / 2).coerceAtLeast(320)
+
+        ir = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
         ht = HandlerThread("cap"); ht?.start()
-        val h = Handler(ht?.looper)
+        val handler = Handler(ht?.looper)
+
         ir?.setOnImageAvailableListener({ r ->
-            val img = try { r.acquireLatestImage() } catch (e: Exception) { null } ?: return@setOnImageAvailableListener
+            val img = try { r.acquireLatestImage() } catch (e: Exception) { null }
+            if (img == null) return@setOnImageAvailableListener
+
+            val now = System.currentTimeMillis()
+            if (now - lastAnalyzeMs < MIN_INTERVAL_MS || !GameState.myTurn) {
+                try { img.close() } catch (e: Exception) {}
+                return@setOnImageAvailableListener
+            }
+            lastAnalyzeMs = now
+
             if (busy.compareAndSet(false, true)) {
                 exec.execute {
                     try {
                         val bmp = toBitmap(img)
                         val res = BoardRecognizer.recognize(bmp, applicationContext)
-                        if (res != null && GameState.myTurn && res.fen != GameState.lastFen) {
+                        if (res != null && res.fen != GameState.lastFen) {
                             val best = try { StockfishEngine.bestMove(res.fen, applicationContext) } catch (e: Exception) { null }
                             if (best != null) {
                                 val mv = best.take(4)
-                                if (mv.length == 4 && mv[0] in 'a'..'h' && mv[2] in 'a'..'h')
+                                if (mv.length == 4 && mv[0] in 'a'..'h' && mv[2] in 'a'..'h') {
                                     GameState.lastFen = res.fen
                                     ChessBus.listener?.invoke(mv.substring(0, 2), mv.substring(2, 4), res.boardRect)
+                                }
                             }
                         }
                     } catch (e: Exception) {
@@ -69,9 +93,13 @@ class ScreenCaptureService : Service() {
             } else {
                 try { img.close() } catch (e: Exception) {}
             }
-        }, h)
-        vd = proj?.createVirtualDisplay("Cap", dm.widthPixels, dm.heightPixels, dm.densityDpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, ir?.surface, null, null)
+        }, handler)
+
+        vd = proj?.createVirtualDisplay(
+            "Cap", w, h, dm.densityDpi / 2,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+            ir?.surface, null, null
+        )
         return START_STICKY
     }
 
@@ -93,7 +121,7 @@ class ScreenCaptureService : Service() {
             nm.createNotificationChannel(NotificationChannel(ch, "Captura", NotificationManager.IMPORTANCE_LOW))
         }
         return Notification.Builder(this, ch)
-            .setContentTitle("Captura de tela ativa")
+            .setContentTitle("Analise de xadrez ativa")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .build()
     }
