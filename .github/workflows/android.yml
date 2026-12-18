@@ -37,11 +37,9 @@ jobs:
           NDK=$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -n1)
           TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
           echo "Using toolchain: $TOOLCHAIN"
-          ls "$TOOLCHAIN" | grep aarch64-linux-android | head
-          make -j$(nproc) build ARCH=arm64 \
-            CC="$TOOLCHAIN/aarch64-linux-android21-clang" \
-            CXX="$TOOLCHAIN/aarch64-linux-android21-clang++" \
-            CXXFLAGS="-O3 -DNDEBUG -DIS_64BIT -DARCH=arm64 -DNO_PREFETCH"
+          make -j$(nproc) build ARCH=armv8 \
+            COMP=gcc \
+            COMPILER="$TOOLCHAIN/aarch64-linux-android21-clang++"
           cd ../..
           mkdir -p app/src/main/assets
           cp sf/src/stockfish app/src/main/assets/stockfish
