@@ -23,7 +23,7 @@ class MainActivity : AppCompatActivity() {
 
     private val REQ_CAP = 1001
     private val REQ_NOTIF = 1002
-    private val styles = arrayOf("2500 Humano", "Agressivo", "Posicional", "Blitz")
+    private val styles = arrayOf("2500 Humano", "Agressivo", "Posicional", "Blitz", "Coach", "Modo Cego")
 
     private fun prepStockfish() {
         val d = java.io.File(filesDir, "stockfish")
@@ -31,28 +31,21 @@ class MainActivity : AppCompatActivity() {
             try {
                 assets.open("stockfish").use { i -> d.outputStream().use { o -> i.copyTo(o) } }
                 d.setExecutable(true)
-            } catch (e: Exception) { }
+            } catch (_: Exception) { }
         }
     }
 
     private fun animateIn(view: View, delay: Long) {
-        view.alpha = 0f
-        view.translationY = 60f
-        view.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setStartDelay(delay)
-            .setDuration(500)
-            .setInterpolator(DecelerateInterpolator())
-            .start()
+        view.alpha = 0f; view.translationY = 60f
+        view.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(500)
+            .setInterpolator(DecelerateInterpolator()).start()
     }
 
     private fun updateSideButtons() {
         val w = findViewById<MaterialButton>(R.id.btnWhite)
         val b = findViewById<MaterialButton>(R.id.btnBlack)
         val t = findViewById<MaterialButton>(R.id.btnMyTurn)
-        val cyan = Color.parseColor("#00E5FF")
-        val surf = Color.parseColor("#21262D")
+        val cyan = Color.parseColor("#00E5FF"); val surf = Color.parseColor("#21262D")
         if (GameState.mySide == "w") {
             w.setBackgroundColor(cyan); w.setTextColor(Color.parseColor("#0D1117"))
             b.setBackgroundColor(surf); b.setTextColor(Color.parseColor("#E6EDF3"))
@@ -102,7 +95,9 @@ class MainActivity : AppCompatActivity() {
                 0 -> EngineStyle.HUMAN_2500
                 1 -> EngineStyle.AGGRESSIVE
                 2 -> EngineStyle.POSITIONAL
-                else -> EngineStyle.BLITZ
+                3 -> EngineStyle.BLITZ
+                4 -> EngineStyle.COACH
+                else -> EngineStyle.BLIND
             }
             thread {
                 val r = try {
@@ -131,6 +126,21 @@ class MainActivity : AppCompatActivity() {
             GameState.myTurn = !GameState.myTurn
             GameState.lastFen = ""
             updateSideButtons()
+        }
+
+        findViewById<Button>(R.id.btnBlindMode)?.setOnClickListener {
+            GameState.blindMode = !GameState.blindMode
+            Toast.makeText(this, "Modo Cego: ${if (GameState.blindMode) "LIGADO" else "DESLIGADO"}", Toast.LENGTH_SHORT).show()
+            OverlayService.updateState()
+        }
+
+        findViewById<Button>(R.id.btnCoach)?.setOnClickListener {
+            thread {
+                val tip = StockfishEngine.evaluate(GameState.lastFen, applicationContext)
+                runOnUiThread {
+                    Toast.makeText(this, "Eval: $tip cp", Toast.LENGTH_LONG).show()
+                }
+            }
         }
 
         updateSideButtons()

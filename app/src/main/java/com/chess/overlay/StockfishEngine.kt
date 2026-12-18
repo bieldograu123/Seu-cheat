@@ -1,64 +1,128 @@
 package com.chess.overlay
 
 import android.content.Context
+import java.io.BufferedReader
 import java.io.File
-import kotlin.random.Random
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 
 object StockfishEngine {
+    @Volatile var style: EngineStyle = EngineStyle.HUMAN_2500
 
-    var style: EngineStyle = EngineStyle.HUMAN_2500
+    private var proc: Process? = null
+    private var writer: OutputStreamWriter? = null
+    private var reader: BufferedReader? = null
+    private val lock = Any()
 
-    fun bestMove(fen: String, context: Context?): String {
-        val bin = File((context?.filesDir ?: File("/data/local/tmp")), "stockfish")
-        if (!bin.exists()) return "stockfish nao encontrado"
-        bin.setExecutable(true)
-
-        val proc = ProcessBuilder(bin.absolutePath).redirectErrorStream(true).start()
-        val out = proc.outputStream.bufferedWriter()
-        val inp = proc.inputStream.bufferedReader()
-
-        val movetime = when (style) {
-            EngineStyle.HUMAN_2500 -> Random.nextInt(3000, 9000)
-            EngineStyle.AGGRESSIVE -> Random.nextInt(1500, 4000)
-            EngineStyle.POSITIONAL -> Random.nextInt(4000, 10000)
-            EngineStyle.BLITZ -> Random.nextInt(500, 1500)
+    private fun ensure(ctx: Context) {
+        if (proc != null && proc!!.isAlive) return
+        val bin = File(ctx.filesDir, "stockfish")
+        if (!bin.exists()) {
+            ctx.assets.open("stockfish").use { i -> bin.outputStream().use { o -> i.copyTo(o) } }
+            bin.setExecutable(true)
         }
+        val p = ProcessBuilder(bin.absolutePath).redirectErrorStream(true).start()
+        proc = p
+        writer = OutputStreamWriter(p.outputStream)
+        reader = BufferedReader(InputStreamReader(p.inputStream))
+        uci("uci")
+        uci("isready")
+        uci("setoption name Threads value 2")
+    }
 
-        out.write("uci\n"); out.flush()
-        out.write("setoption name UCI_LimitStrength value true\n")
-        out.write("setoption name UCI_Elo value 2500\n")
-        out.write("setoption name MultiPV value 5\n")
-        if (style == EngineStyle.AGGRESSIVE) out.write("setoption name Skill Level value 20\n")
-        if (style == EngineStyle.POSITIONAL) out.write("setoption name Skill Level value 18\n")
-        out.write("position fen $fen\n")
-        out.write("go depth 18 movetime $movetime\n")
-        out.flush()
+    private fun uci(cmd: String) {
+        writer?.apply { write("$cmd\n"); flush() }
+    }
 
-        val moves = mutableListOf<Pair<String, Int>>()
-        var best: String? = null
-        while (true) {
-            val line = inp.readLine() ?: break
-            if (line.startsWith("info") && line.contains("multipv")) {
-                val cp = Regex("score cp (-?\\d+)").find(line)?.groupValues?.get(1)?.toIntOrNull()
-                val pv = Regex(" pv ([a-h][1-8][a-h][1-8])").find(line)?.groupValues?.get(1)
-                if (pv != null && cp != null) moves.add(pv to cp)
+    private fun waitFor(token: String, timeoutMs: Long = 4000): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val line = reader?.readLine() ?: return false
+            if (line.startsWith(token)) return true
+        }
+        return false
+    }
+
+    /** Consulta o livro de abertura embutido (assets/openings) antes do engine. */
+    private fun openingFromBook(ctx: Context, fen: String): String? {
+        return try {
+            val dir = File(ctx.filesDir, "openings")
+            if (!dir.exists()) {
+                ctx.assets.list("openings")?.forEach { name ->
+                    if (name.endsWith(".json") || name.endsWith(".txt")) {
+                        dir.mkdirs()
+                        val f = File(dir, name)
+                        ctx.assets.open("openings/$name").use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+                    }
+                }
             }
-            if (line.startsWith("bestmove")) {
-                best = line.split(" ")[1]
-                break
+            dir.listFiles()?.forEach { f ->
+                val txt = f.readText()
+                val idx = txt.indexOf(fen)
+                if (idx >= 0) {
+                    val line = txt.substring(idx).substringAfter("move", "").trim().split(Regex("\\s+")).firstOrNull()
+                    if (!line.isNullOrBlank() && line.length in 4..5) return line
+                }
+            }
+            null
+        } catch (_: Exception) { null }
+    }
+
+    fun bestMove(fen: String, ctx: Context): String {
+        synchronized(lock) {
+            try {
+                openingFromBook(ctx, fen)?.let { return it }
+                ensure(ctx)
+                val s = style
+                uci("setoption name Skill Level value ${s.skill}")
+                uci("position fen $fen")
+                uci("go depth ${s.depth}")
+                val deadline = System.currentTimeMillis() + 6000
+                var move = ""
+                while (System.currentTimeMillis() < deadline) {
+                    val line = reader?.readLine() ?: break
+                    if (line.startsWith("bestmove")) {
+                        move = line.split(" ").getOrElse(1) { "" }
+                        break
+                    }
+                }
+                if (move.isNotEmpty() && move != "(none)") {
+                    GameState.lastBestMove = move
+                    return move
+                }
+                return "e2e4"
+            } catch (e: Exception) {
+                return "erro: ${e.message}"
             }
         }
-        proc.destroy()
-        if (moves.isEmpty() || best == null) return best ?: "sem resposta"
+    }
 
-        val margin = when (style) {
-            EngineStyle.HUMAN_2500 -> 30
-            EngineStyle.AGGRESSIVE -> 15
-            EngineStyle.POSITIONAL -> 25
-            EngineStyle.BLITZ -> 50
+    /** Avaliação rápida em centipawns (para HUD de overlay). */
+    fun evaluate(fen: String, ctx: Context): Int {
+        synchronized(lock) {
+            return try {
+                ensure(ctx)
+                uci("position fen $fen")
+                uci("go depth 8")
+                var cp = 0
+                val deadline = System.currentTimeMillis() + 3000
+                while (System.currentTimeMillis() < deadline) {
+                    val line = reader?.readLine() ?: break
+                    if (line.startsWith("info") && line.contains("score cp")) {
+                        cp = Regex("score cp (-?\\d+)").find(line)?.groupValues?.get(1)?.toIntOrNull() ?: cp
+                    }
+                    if (line.startsWith("bestmove")) break
+                }
+                GameState.lastEvalCp = cp
+                cp
+            } catch (_: Exception) { 0 }
         }
-        val bestCp = moves.maxOf { it.second }
-        val cands = moves.filter { bestCp - it.second <= margin }.map { it.first }
-        return cands.randomOrNull() ?: best
+    }
+
+    fun shutdown() {
+        synchronized(lock) {
+            try { uci("quit"); proc?.destroy() } catch (_: Exception) { }
+            proc = null; writer = null; reader = null
+        }
     }
 }
