@@ -1,0 +1,31 @@
+{
+  "labels": ".MKmk",
+  "input": {
+    "shape": [
+      "N",
+      32,
+      32,
+      3
+    ],
+    "color": "RGB",
+    "range": [
+      0,
+      1
+    ]
+  },
+  "output": {
+    "shape": [
+      "N",
+      5
+    ],
+    "meaning": "softmax"
+  },
+  "tiles": "todas as casas do tabuleiro, ordem de leitura, linha do topo primeiro",
+  "val_square_accuracy": 0.9999710648148148,
+  "val_perfect_rate": 0.9988998899889989,
+  "tflite_max_abs_diff_vs_keras": 3.933906555175781e-06,
+  "onnx_max_abs_diff_vs_keras": 3.248453140258789e-06,
+  "parameters": 44029,
+  "bytes_tflite": 181108,
+  "base": "v0 fine-tune lr=0.0001 tile=32"
+}

@@ -1,0 +1,59 @@
+{
+  "labels": [
+    ".",
+    "P",
+    "N",
+    "B",
+    "R",
+    "Q",
+    "K",
+    "p",
+    "n",
+    "b",
+    "r",
+    "q",
+    "k"
+  ],
+  "input": {
+    "shape": [
+      64,
+      32,
+      32,
+      3
+    ],
+    "layout": "NHWC",
+    "float_range": [
+      0,
+      1
+    ],
+    "color": "RGB"
+  },
+  "output": {
+    "shape": [
+      64,
+      13
+    ],
+    "meaning": "softmax probabilities (quantized in int8 output)"
+  },
+  "tile_order": "visual top-left to bottom-right, row-major; reverse the 64 labels when black_bottom",
+  "preprocess": "train/preprocess.py extract_tiles: crop each original square, PIL BILINEAR, 32x32 RGB",
+  "fen": "piece placement only; active color, castling and en passant cannot be recovered reliably from a screenshot",
+  "orientation": "caller hint preferred; color-rank heuristic can abstain; never rotate glyph pixels to change board orientation",
+  "int8_gate": {
+    "limit_loss_pp": 0.5,
+    "synthetic_loss_pp": 1.5625,
+    "loss_pp_by_source": {
+      "HollowLeaf1981/ChessPieces": 0.5859375,
+      "cp": 0.0,
+      "deverac/piece-packager": 0.9765625,
+      "evilwan/raptor-chess-interface": 1.5625,
+      "lichess-org/lila": 0.1953125,
+      "maurimo/chess-art": -1.3671875
+    },
+    "synthetic_passed": false,
+    "real_passed": null,
+    "release_approved": false,
+    "note": "Requires the independent local real-screen benchmark before release."
+  },
+  "parameters": 44549
+}
