@@ -34,10 +34,14 @@ jobs:
           set -e
           git clone --depth 1 https://github.com/official-stockfish/Stockfish.git sf
           cd sf/src
-          NDK=$(ls -d /usr/local/lib/android/sdk/ndk/* | tail -n1)
-          echo "Using NDK: $NDK"
-          make -j$(nproc) build ARCH=arm64 COMP=gcc COMPILER=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang++ 2>/dev/null || \
-          make -j$(nproc) build ARCH=arm64 COMP=gcc COMPILER=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang
+          NDK=$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -n1)
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "Using toolchain: $TOOLCHAIN"
+          ls "$TOOLCHAIN" | grep aarch64-linux-android | head
+          make -j$(nproc) build ARCH=arm64 \
+            CC="$TOOLCHAIN/aarch64-linux-android21-clang" \
+            CXX="$TOOLCHAIN/aarch64-linux-android21-clang++" \
+            CXXFLAGS="-O3 -DNDEBUG -DIS_64BIT -DARCH=arm64 -DNO_PREFETCH"
           cd ../..
           mkdir -p app/src/main/assets
           cp sf/src/stockfish app/src/main/assets/stockfish
