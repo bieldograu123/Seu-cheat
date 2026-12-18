@@ -6,12 +6,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <application
-        android:name=".CheatApp"
+        android:name="com.biel.cheat.CheatApp"
         android:label="Cheat"
         android:theme="@style/Theme.AppCompat">
-        <activity android:name=".CaptureActivity" android:exported="false"/>
+        <activity android:name="com.biel.cheat.CaptureActivity" android:exported="false"/>
         <service
-            android:name=".CheatService"
+            android:name="com.biel.cheat.CheatService"
             android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
