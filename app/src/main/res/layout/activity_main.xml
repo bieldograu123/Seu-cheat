@@ -6,23 +6,25 @@
     android:padding="24dp"
     android:gravity="center">
 
-    <Button
-        android:id="@+id/btnOverlay"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="1. Ativar overlay flutuante"/>
+    <Button android:id="@+id/btnOverlay" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="1. Ativar overlay flutuante"/>
 
-    <Button
-        android:id="@+id/btnCapture"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+    <Button android:id="@+id/btnCapture" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="10dp"
         android:text="2. Autorizar captura de tela"/>
 
-    <Button
-        android:id="@+id/btnTest"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+    <Button android:id="@+id/btnTest" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="10dp"
         android:text="3. Testar Stockfish (Elo 2500)"/>
+
+    <Button android:id="@+id/btnBoardTest" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="10dp"
+        android:text="4. Abrir tabuleiro de teste"/>
+
+    <Spinner android:id="@+id/spinnerStyle" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="10dp"/>
+
+    <Button android:id="@+id/btnAnalyzeNow" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="10dp"
+        android:text="5. Analisar tela agora"/>
 </LinearLayout>

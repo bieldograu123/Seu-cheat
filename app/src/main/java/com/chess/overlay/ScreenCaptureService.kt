@@ -23,6 +23,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class ScreenCaptureService : Service() {
 
+    companion object { var analyzeNow = false }
+
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
@@ -33,7 +35,6 @@ class ScreenCaptureService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(1, buildNotification())
-
         val resultCode = intent?.getIntExtra("resultCode", -1) ?: return START_NOT_STICKY
         val data = intent.getParcelableExtra<Intent>("data") ?: return START_NOT_STICKY
         val mpm = getSystemService(MediaProjectionManager::class.java)
@@ -52,41 +53,26 @@ class ScreenCaptureService : Service() {
                             val best = StockfishEngine.bestMove(res.fen, applicationContext)
                             val mv = best.take(4)
                             if (mv.length == 4 && mv[0] in 'a'..'h' && mv[2] in 'a'..'h') {
-                                val from = mv.substring(0, 2)
-                                val to = mv.substring(2, 4)
-                                ChessBus.listener?.invoke(from, to, res.boardRect)
+                                ChessBus.listener?.invoke(mv.substring(0, 2), mv.substring(2, 4), res.boardRect)
                             }
                         }
-                    } catch (e: Exception) {
-                    } finally {
-                        image.close()
-                        analyzing.set(false)
-                    }
+                    } catch (e: Exception) { } finally { image.close(); analyzing.set(false) }
                 }
-            } else {
-                image.close()
-            }
+            } else image.close()
         }, Handler(HandlerThread("cap").looper))
 
         virtualDisplay = projection?.createVirtualDisplay(
             "ScreenCapture", dm.widthPixels, dm.heightPixels, dm.densityDpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            imageReader?.surface, null, null
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader?.surface, null, null
         )
         return START_STICKY
     }
 
     private fun imageToBitmap(image: Image): Bitmap {
-        val plane = image.planes[0]
-        val buffer: ByteBuffer = plane.buffer
-        val pixelStride = plane.pixelStride
-        val rowStride = plane.rowStride
+        val plane = image.planes[0]; val buffer: ByteBuffer = plane.buffer
+        val pixelStride = plane.pixelStride; val rowStride = plane.rowStride
         val rowPadding = rowStride - pixelStride * image.width
-        val bmp = Bitmap.createBitmap(
-            image.width + rowPadding / pixelStride,
-            image.height,
-            Bitmap.Config.ARGB_8888
-        )
+        val bmp = Bitmap.createBitmap(image.width + rowPadding / pixelStride, image.height, Bitmap.Config.ARGB_8888)
         bmp.copyPixelsFromBuffer(buffer)
         return Bitmap.createBitmap(bmp, 0, 0, image.width, image.height)
     }

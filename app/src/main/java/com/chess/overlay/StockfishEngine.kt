@@ -6,30 +6,36 @@ import kotlin.random.Random
 
 object StockfishEngine {
 
+    var style: EngineStyle = EngineStyle.HUMAN_2500
+
     fun bestMove(fen: String, context: Context?): String {
         val bin = File((context?.filesDir ?: File("/data/local/tmp")), "stockfish")
         if (!bin.exists()) return "stockfish nao encontrado"
         bin.setExecutable(true)
 
-        val proc = ProcessBuilder(bin.absolutePath)
-            .redirectErrorStream(true)
-            .start()
+        val proc = ProcessBuilder(bin.absolutePath).redirectErrorStream(true).start()
         val out = proc.outputStream.bufferedWriter()
         val inp = proc.inputStream.bufferedReader()
 
-        val movetime = Random.nextInt(3000, 9000)
+        val movetime = when (style) {
+            EngineStyle.HUMAN_2500 -> Random.nextInt(3000, 9000)
+            EngineStyle.AGGRESSIVE -> Random.nextInt(1500, 4000)
+            EngineStyle.POSITIONAL -> Random.nextInt(4000, 10000)
+            EngineStyle.BLITZ -> Random.nextInt(500, 1500)
+        }
 
         out.write("uci\n"); out.flush()
         out.write("setoption name UCI_LimitStrength value true\n")
         out.write("setoption name UCI_Elo value 2500\n")
         out.write("setoption name MultiPV value 5\n")
+        if (style == EngineStyle.AGGRESSIVE) out.write("setoption name Skill Level value 20\n")
+        if (style == EngineStyle.POSITIONAL) out.write("setoption name Skill Level value 18\n")
         out.write("position fen $fen\n")
         out.write("go depth 18 movetime $movetime\n")
         out.flush()
 
         val moves = mutableListOf<Pair<String, Int>>()
         var best: String? = null
-
         while (true) {
             val line = inp.readLine() ?: break
             if (line.startsWith("info") && line.contains("multipv")) {
@@ -43,12 +49,16 @@ object StockfishEngine {
             }
         }
         proc.destroy()
-
         if (moves.isEmpty() || best == null) return best ?: "sem resposta"
 
+        val margin = when (style) {
+            EngineStyle.HUMAN_2500 -> 30
+            EngineStyle.AGGRESSIVE -> 15
+            EngineStyle.POSITIONAL -> 25
+            EngineStyle.BLITZ -> 50
+        }
         val bestCp = moves.maxOf { it.second }
-        val candidatos = moves.filter { bestCp - it.second <= 30 }.map { it.first }
-        if (candidatos.isEmpty()) return best
-        return candidatos.random()
+        val cands = moves.filter { bestCp - it.second <= margin }.map { it.first }
+        return cands.randomOrNull() ?: best
     }
 }

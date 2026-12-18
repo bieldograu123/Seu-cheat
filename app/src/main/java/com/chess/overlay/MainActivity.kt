@@ -4,7 +4,9 @@ import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.Spinner
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import kotlin.concurrent.thread
@@ -12,6 +14,7 @@ import kotlin.concurrent.thread
 class MainActivity : AppCompatActivity() {
 
     private val REQ_CAPTURE = 1001
+    private val styles = arrayOf("2500 Humano", "Agressivo", "Posicional", "Blitz")
 
     private fun prepareStockfish() {
         val dest = java.io.File(filesDir, "stockfish")
@@ -21,8 +24,7 @@ class MainActivity : AppCompatActivity() {
                     dest.outputStream().use { output -> input.copyTo(output) }
                 }
                 dest.setExecutable(true)
-            } catch (e: Exception) {
-            }
+            } catch (e: Exception) { }
         }
     }
 
@@ -30,6 +32,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prepareStockfish()
         setContentView(R.layout.activity_main)
+
+        val spinner = findViewById<Spinner>(R.id.spinnerStyle)
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, styles)
 
         findViewById<Button>(R.id.btnOverlay).setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
@@ -47,13 +52,25 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnTest).setOnClickListener {
+            StockfishEngine.style = when (spinner.selectedItemPosition) {
+                0 -> EngineStyle.HUMAN_2500
+                1 -> EngineStyle.AGGRESSIVE
+                2 -> EngineStyle.POSITIONAL
+                else -> EngineStyle.BLITZ
+            }
             thread {
-                val best = StockfishEngine.bestMove(
-                    fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-                    context = applicationContext
-                )
+                val best = StockfishEngine.bestMove("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", applicationContext)
                 runOnUiThread { Toast.makeText(this, "Stockfish: $best", Toast.LENGTH_LONG).show() }
             }
+        }
+
+        findViewById<Button>(R.id.btnBoardTest).setOnClickListener {
+            startActivity(Intent(this, BoardTestActivity::class.java))
+        }
+
+        findViewById<Button>(R.id.btnAnalyzeNow).setOnClickListener {
+            ScreenCaptureService.analyzeNow = true
+            Toast.makeText(this, "Analisando próximo frame...", Toast.LENGTH_SHORT).show()
         }
     }
 
