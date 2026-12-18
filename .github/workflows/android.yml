@@ -38,13 +38,14 @@ jobs:
           TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
           echo "Using toolchain: $TOOLCHAIN"
           make -j$(nproc) build ARCH=armv8 \
-            COMP=gcc \
-            COMPILER="$TOOLCHAIN/aarch64-linux-android21-clang++"
+            CC="$TOOLCHAIN/aarch64-linux-android21-clang" \
+            CXX="$TOOLCHAIN/aarch64-linux-android21-clang++"
           cd ../..
           mkdir -p app/src/main/assets
           cp sf/src/stockfish app/src/main/assets/stockfish
           chmod +x app/src/main/assets/stockfish
           ls -lh app/src/main/assets/stockfish
+          file app/src/main/assets/stockfish || true
 
       - name: Create local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
