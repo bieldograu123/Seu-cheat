@@ -10,7 +10,6 @@ object GameState {
     @Volatile var lastBestMove: String = ""
     @Volatile var coachTip: String = ""
     @Volatile var blindMode: Boolean = false
-    @Volatile var autoMoveEnabled: Boolean = false
 
     val history = CopyOnWriteArrayList<String>()
 
@@ -22,10 +21,6 @@ object GameState {
     }
 
     fun reset() {
-        lastFen = ""
-        lastEvalCp = 0
-        lastBestMove = ""
-        coachTip = ""
-        history.clear()
+        lastFen = ""; lastEvalCp = 0; lastBestMove = ""; coachTip = ""; history.clear()
     }
 }

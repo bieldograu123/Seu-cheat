@@ -5,6 +5,6 @@ enum class EngineStyle(val label: String, val depth: Int, val skill: Int) {
     AGGRESSIVE("Agressivo", 14, 20),
     POSITIONAL("Posicional", 16, 18),
     BLITZ("Blitz", 10, 14),
-    COACH("Coach (didático)", 12, 10),
+    COACH("Coach", 12, 10),
     BLIND("Modo Cego", 15, 16)
 }

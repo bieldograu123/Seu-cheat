@@ -18,8 +18,10 @@ object StockfishEngine {
         if (proc != null && proc!!.isAlive) return
         val bin = File(ctx.filesDir, "stockfish")
         if (!bin.exists()) {
-            ctx.assets.open("stockfish").use { i -> bin.outputStream().use { o -> i.copyTo(o) } }
-            bin.setExecutable(true)
+            try {
+                ctx.assets.open("stockfish").use { i -> bin.outputStream().use { o -> i.copyTo(o) } }
+                bin.setExecutable(true)
+            } catch (_: Exception) { return }
         }
         val p = ProcessBuilder(bin.absolutePath).redirectErrorStream(true).start()
         proc = p
@@ -30,49 +32,13 @@ object StockfishEngine {
         uci("setoption name Threads value 2")
     }
 
-    private fun uci(cmd: String) {
-        writer?.apply { write("$cmd\n"); flush() }
-    }
-
-    private fun waitFor(token: String, timeoutMs: Long = 4000): Boolean {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            val line = reader?.readLine() ?: return false
-            if (line.startsWith(token)) return true
-        }
-        return false
-    }
-
-    /** Consulta o livro de abertura embutido (assets/openings) antes do engine. */
-    private fun openingFromBook(ctx: Context, fen: String): String? {
-        return try {
-            val dir = File(ctx.filesDir, "openings")
-            if (!dir.exists()) {
-                ctx.assets.list("openings")?.forEach { name ->
-                    if (name.endsWith(".json") || name.endsWith(".txt")) {
-                        dir.mkdirs()
-                        val f = File(dir, name)
-                        ctx.assets.open("openings/$name").use { i -> f.outputStream().use { o -> i.copyTo(o) } }
-                    }
-                }
-            }
-            dir.listFiles()?.forEach { f ->
-                val txt = f.readText()
-                val idx = txt.indexOf(fen)
-                if (idx >= 0) {
-                    val line = txt.substring(idx).substringAfter("move", "").trim().split(Regex("\\s+")).firstOrNull()
-                    if (!line.isNullOrBlank() && line.length in 4..5) return line
-                }
-            }
-            null
-        } catch (_: Exception) { null }
-    }
+    private fun uci(cmd: String) { writer?.apply { write("$cmd\n"); flush() } }
 
     fun bestMove(fen: String, ctx: Context): String {
         synchronized(lock) {
             try {
-                openingFromBook(ctx, fen)?.let { return it }
                 ensure(ctx)
+                if (proc == null) return "e2e4"
                 val s = style
                 uci("setoption name Skill Level value ${s.skill}")
                 uci("position fen $fen")
@@ -91,17 +57,15 @@ object StockfishEngine {
                     return move
                 }
                 return "e2e4"
-            } catch (e: Exception) {
-                return "erro: ${e.message}"
-            }
+            } catch (e: Exception) { return "erro: ${e.message}" }
         }
     }
 
-    /** Avaliação rápida em centipawns (para HUD de overlay). */
     fun evaluate(fen: String, ctx: Context): Int {
         synchronized(lock) {
             return try {
                 ensure(ctx)
+                if (proc == null) return 0
                 uci("position fen $fen")
                 uci("go depth 8")
                 var cp = 0
