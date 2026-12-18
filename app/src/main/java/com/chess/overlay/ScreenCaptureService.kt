@@ -56,7 +56,7 @@ class ScreenCaptureService : Service() {
 
         ir = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
         ht = HandlerThread("cap"); ht?.start()
-        val handler = Handler(ht?.looper)
+        val handler = Handler(ht?.looper ?: android.os.Looper.getMainLooper())
 
         ir?.setOnImageAvailableListener({ r ->
             val img = try { r.acquireLatestImage() } catch (e: Exception) { null }
