@@ -22,13 +22,17 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
 
-      - name: Build debug APK
+      - name: Clean build dirs
+        run: |
+          rm -rf build app/build .gradle
+
+      - name: Build debug APK (clean)
         run: |
           if [ -f gradlew ]; then
             chmod +x gradlew
-            ./gradlew assembleDebug --no-daemon --stacktrace
+            ./gradlew clean assembleDebug --no-daemon --stacktrace
           else
-            gradle assembleDebug --no-daemon --stacktrace
+            gradle clean assembleDebug --no-daemon --stacktrace
           fi
 
       - name: Upload APK
