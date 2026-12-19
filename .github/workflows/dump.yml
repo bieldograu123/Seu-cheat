@@ -21,7 +21,7 @@ jobs:
           wget -q https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip -O Il2CppDumper.zip
           mkdir -p il2cppdumper
           unzip -o Il2CppDumper.zip -d il2cppdumper
-          ls il2cppdumper/
+          ls -la il2cppdumper/
 
       - name: Run dump
         run: |
