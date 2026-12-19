@@ -27,7 +27,6 @@ jobs:
         run: |
           mkdir -p output
           set +e
-          # pseudo-TTY + newline: o ReadKey le o \n e o processo sai limpo
           printf "\n\n\n" | script -q -e -c "timeout 300 dotnet il2cppdumper/Il2CppDumper.dll dump/source/lib/arm64-v8a/libil2cpp.so dump/source/assets/bin/Data/Managed/Metadata/global-metadata.dat output" /dev/null
           echo "dump exit: $?"
           ls -lh output/ || true
