@@ -1,0 +1,40 @@
+name: Il2Cpp Dump
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Il2CppDumper
+        run: |
+          wget -q https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-win-v6.7.46.zip -O Il2CppDumper.zip
+          mkdir -p il2cppdumper
+          unzip -o Il2CppDumper.zip -d il2cppdumper
+
+      - name: Install mono
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mono-complete
+
+      - name: Run dump
+        run: |
+          mono il2cppdumper/Il2CppDumper.exe \
+            dump/source/lib/arm64-v8a/libil2cpp.so \
+            dump/source/assets/bin/Data/Managed/Metadata/global-metadata.dat \
+            output
+          ls -lh output/
+
+      - name: Upload dump.cs
+        uses: actions/upload-artifact@v4
+        with:
+          name: il2cpp-dump
+          path: |
+            output/dump.cs
+            output/script.json
+            output/stringliteral.json
