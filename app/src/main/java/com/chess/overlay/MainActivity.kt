@@ -25,7 +25,7 @@ class MainActivity : AppCompatActivity() {
     private val REQ_NOTIF = 1002
     private val styles = arrayOf("2500 Humano", "Agressivo", "Posicional", "Blitz", "Coach", "Modo Cego")
 
-    private fun prepStockfish(); try { BoardTFLite.load(applicationContext) } catch (_: Exception) { } {
+    private fun prepStockfish() {
         val d = java.io.File(filesDir, "stockfish")
         if (!d.exists()) {
             try {
@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
                 d.setExecutable(true)
             } catch (_: Exception) { }
         }
+        try { BoardTFLite.load(applicationContext) } catch (_: Exception) { }
     }
 
     private fun animateIn(view: View, delay: Long) {
@@ -60,7 +61,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        prepStockfish(); try { BoardTFLite.load(applicationContext) } catch (_: Exception) { }
+        prepStockfish()
         setContentView(R.layout.activity_main)
 
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -128,18 +129,15 @@ class MainActivity : AppCompatActivity() {
             updateSideButtons()
         }
 
-        findViewById<Button>(R.id.btnBlindMode)?.setOnClickListener {
+        findViewById<Button>(R.id.btnBlindMode).setOnClickListener {
             GameState.blindMode = !GameState.blindMode
-            Toast.makeText(this, "Modo Cego: ${if (GameState.blindMode) "LIGADO" else "DESLIGADO"}", Toast.LENGTH_SHORT).show()
             OverlayService.updateState()
         }
 
-        findViewById<Button>(R.id.btnCoach)?.setOnClickListener {
+        findViewById<Button>(R.id.btnCoach).setOnClickListener {
             thread {
-                val tip = StockfishEngine.evaluate(GameState.lastFen, applicationContext)
-                runOnUiThread {
-                    Toast.makeText(this, "Eval: $tip cp", Toast.LENGTH_LONG).show()
-                }
+                val t = StockfishEngine.evaluate(GameState.lastFen, applicationContext)
+                runOnUiThread { Toast.makeText(this, "Eval: $t cp", Toast.LENGTH_LONG).show() }
             }
         }
 
