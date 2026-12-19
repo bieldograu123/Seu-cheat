@@ -8,6 +8,7 @@ on:
 jobs:
   dump:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -21,15 +22,14 @@ jobs:
           wget -q https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip -O Il2CppDumper.zip
           mkdir -p il2cppdumper
           unzip -o Il2CppDumper.zip -d il2cppdumper
-          ls -lh il2cppdumper/
 
-      - name: Run dump (com pseudo-TTY pro ReadKey)
+      - name: Run dump
         run: |
           mkdir -p output
           set +e
-          # script -q -c cria um pseudo-TTY: o ReadKey do dumper le o Enter e sai com 0
-          printf "\n" | script -q -e -c "dotnet il2cppdumper/Il2CppDumper.dll dump/source/lib/arm64-v8a/libil2cpp.so dump/source/assets/bin/Data/Managed/Metadata/global-metadata.dat output" /dev/null
-          echo "exit code: $?"
+          # pseudo-TTY + newline: o ReadKey le o \n e o processo sai limpo
+          printf "\n\n\n" | script -q -e -c "timeout 300 dotnet il2cppdumper/Il2CppDumper.dll dump/source/lib/arm64-v8a/libil2cpp.so dump/source/assets/bin/Data/Managed/Metadata/global-metadata.dat output" /dev/null
+          echo "dump exit: $?"
           ls -lh output/ || true
 
       - name: Upload dump
@@ -37,9 +37,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: il2cpp-dump
+          if-no-files-found: warn
           path: |
+            output/
             output/dump.cs
             output/script.json
             output/stringliteral.json
-            output/DummyDll/
-            output/
