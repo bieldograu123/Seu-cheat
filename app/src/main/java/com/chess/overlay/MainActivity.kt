@@ -25,7 +25,7 @@ class MainActivity : AppCompatActivity() {
     private val REQ_NOTIF = 1002
     private val styles = arrayOf("2500 Humano", "Agressivo", "Posicional", "Blitz", "Coach", "Modo Cego")
 
-    private fun prepStockfish() {
+    private fun prepStockfish(); try { BoardTFLite.load(applicationContext) } catch (_: Exception) { } {
         val d = java.io.File(filesDir, "stockfish")
         if (!d.exists()) {
             try {
@@ -60,7 +60,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        prepStockfish()
+        prepStockfish(); try { BoardTFLite.load(applicationContext) } catch (_: Exception) { }
         setContentView(R.layout.activity_main)
 
         if (Build.VERSION.SDK_INT >= 33 &&

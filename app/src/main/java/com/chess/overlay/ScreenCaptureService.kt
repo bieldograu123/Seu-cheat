@@ -92,6 +92,7 @@ class ScreenCaptureService : Service() {
     }
 
     private fun runAnalysis(bmp: Bitmap) {
+        try { BoardTFLite.load(applicationContext) } catch (_: Exception) { }
         try {
             val fen = BoardRecognizer.recognize(bmp) ?: return
             GameState.lastFen = fen
